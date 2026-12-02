@@ -18,6 +18,14 @@
 
 	<xsl:variable name="notFlow" select="'level1 level2 level3 level4 level5 level6 h1 h2 h3 h4 h5 h6 note bridgehead'"/>
 
+	<!-- NP 2026/12/02 : notFlow n'est pas assez précis (si j'ai bien compris l'usage dans la xsl) :
+		 - les éléments tels que les h1..h6 et les notes doivent être ignorés dans le traitement en mode flow
+		 - Les levels et les bridgehead sont censé créer des blocks spéciaux suivis de block de contenus
+		 Pour le moment je crée juste une variable "contentSplitter" (notFlow sans les notes) pour indiquer
+		 ce qui peut "couper en 2" le mode flow et régler le problème de doublons sur les notes
+		 -->
+	<xsl:variable name="contentSplitter" select="'level1 level2 level3 level4 level5 level6 h1 h2 h3 h4 h5 h6 bridgehead'"/>
+
 	<!-- Structure principale de l'item -->
 	<xsl:template match="dtb:dtbook">
 		<sc:item>
@@ -369,8 +377,11 @@
 					</paon:text>
 				</sp:content>
 			</xsl:when>
-			<!-- cas d'une balise qui suit une balise titre... on recrée un bloc content -->
-			<xsl:when test="containWord($notFlow, local-name(preceding-sibling::dtb:*[1]))">
+			<!-- cas d'une balise qui suit une balise titre... on recrée un bloc content
+			 NP 2026/12/02 : Problème de doublon de content quand un paragrpaphe suit une note dans le dtbook
+			 - remplacement notFlow par contentSplitter pour résoudre ça en attendant une refonte de la xsl
+			 -->
+			<xsl:when test="containWord($contentSplitter, local-name(preceding-sibling::dtb:*[1]))">
 				<sp:content>
 					<paon:text>
 						<xsl:apply-templates select="current()" mode="para"/>
