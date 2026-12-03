@@ -522,17 +522,43 @@
 		</sc:table>
 		<xsl:apply-templates select="following-sibling::*[1]" mode="para"/>
 	</xsl:template>
+	<xsl:template match="dtb:thead" mode="para">
+		<xsl:apply-templates select="*[1]" mode="para"/>
+		<xsl:apply-templates select="following-sibling::*[1]" mode="para"/>
+	</xsl:template>
+	<xsl:template match="dtb:tbody" mode="para">
+		<xsl:apply-templates select="*[1]" mode="para"/>
+		<xsl:apply-templates select="following-sibling::*[1]" mode="para"/>
+	</xsl:template>
 	<xsl:template match="dtb:colgroup" mode="para">
 		<xsl:apply-templates select="*[1]" mode="para"/>
 		<xsl:apply-templates select="following-sibling::*[1]" mode="para"/>
 	</xsl:template>
 	<xsl:template match="dtb:col" mode="para">
-		<sc:column width="10" />
+		<xsl:choose>
+			<!-- Taille en pourcentage (probablement issu d'un LG) -->
+			<xsl:when test="substring(@width, string-length(@width), 1) = '%'">
+				<sc:column>
+					<xsl:attribute name="width"><xsl:value-of select="substring(@width, 1, string-length(@width) - 1)"/></xsl:attribute>
+					<!-- Pas sur de l'unité a mettre, j'ai un résultat "automatique" plutot correct (qui prend tous l'espace) en mettant en pourcentage mais j'ai un doute que ce soit valable
+					 A confirmer avec kelis -->
+					<!-- <xsl:attribute name="width"><xsl:value-of select="@width"/></xsl:attribute> -->
+				</sc:column>
+			</xsl:when>
+			<xsl:otherwise>
+				<!-- NP 2026/12/03 : comme je ne suis pas sur a 100% des unités que peuvents contenir les "col" du dtbook
+						je simplifie en changeant la taille des colonne en (100 / nbcolonne) arrondi a l'entier inférieur  -->
+				<xsl:variable name="colcount" select="count(following-sibling::dtb:col) + count(preceding-sibling::dtb:col) + 1" />
+				<sc:column>
+					<xsl:attribute name="width"><xsl:value-of select="floor(100 div $colcount)"/></xsl:attribute>
+				</sc:column>
+			</xsl:otherwise>
+		</xsl:choose>
 		<xsl:apply-templates select="following-sibling::*[1]" mode="para"/>
 	</xsl:template>
 	<xsl:template match="dtb:tr" mode="para">
 		<sc:row>
-			<xsl:if test="./dtb:th">
+			<xsl:if test="./dtb:th or ancestor::dtb:thead">
 				<xsl:attribute name="role">head</xsl:attribute>
 			</xsl:if>
 			<xsl:apply-templates select="*[1]" mode="para"/>
@@ -541,6 +567,16 @@
 	</xsl:template>
 	<xsl:template match="dtb:td|dtb:th" mode="para">
 		<sc:cell>
+			<xsl:if test="@rowspan">
+				<xsl:attribute name="rowSpan">
+					<xsl:value-of select="@rowspan"/>
+				</xsl:attribute>
+			</xsl:if>
+			<xsl:if test="@colspan">
+				<xsl:attribute name="colSpan">
+					<xsl:value-of select="@colspan"/>
+				</xsl:attribute>
+			</xsl:if>
 			<xsl:apply-templates select="*[1]" mode="para"/>
 		</sc:cell>
 		<xsl:apply-templates select="following-sibling::*[1]" mode="para"/>

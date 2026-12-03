@@ -1191,6 +1191,12 @@
     </xsl:template>
     <xsl:template match="tgroup">
         <table>
+            <!-- NP 2026/12/03 : comme je ne suis pas sur a 100% des unités que peuvents contenir colspec
+                je simplifie en changeant la taille des colonne en (100 / nbcolonne) arrondi a l'entier inférieur  -->
+            <xsl:variable name="colspeccount" select="count(./colspec)"/>
+            <xsl:for-each select="./colspec">
+                <col width="{(100 div $colspeccount)}%"/>
+            </xsl:for-each>
             <xsl:apply-templates select="node()"/>
         </table>
     </xsl:template>
@@ -1211,12 +1217,37 @@
             <xsl:apply-templates select="node()"/>
         </tr>
     </xsl:template>
-    <xsl:template match="thead/row/entry | tbody/row/entry | tfoot/row/entry">
+    <xsl:template match="thead/row/entry">
+        <th>
+            <xsl:if test="@morerows">
+                <xsl:attribute name="rowspan">
+                    <xsl:value-of select="number(@morerows) + 1"/>
+                </xsl:attribute>
+            </xsl:if>
+            <xsl:if test="@namest and @nameend">
+                <xsl:attribute name="colspan">
+                    <xsl:value-of select="1 + number(@nameend) - number(@namest)"/>
+                </xsl:attribute>
+            </xsl:if>
+            <xsl:apply-templates select="node()"/>
+        </th>
+    </xsl:template>
+    <xsl:template match="tbody/row/entry | tfoot/row/entry">
         <td>
+            <xsl:if test="@morerows">
+                <xsl:attribute name="rowspan">
+                    <xsl:value-of select="number(@morerows) + 1"/>
+                </xsl:attribute>
+            </xsl:if>
+            <xsl:if test="@namest and @nameend">
+                <xsl:attribute name="colspan">
+                    <xsl:value-of select="1 + number(@nameend) - number(@namest)"/>
+                </xsl:attribute>
+            </xsl:if>
             <xsl:apply-templates select="node()"/>
         </td>
     </xsl:template>
-    <xsl:template match="colspec"/>
+    <xsl:template match="colspec" />
 
     <xsl:template match="sint">
         <bridgehead>
