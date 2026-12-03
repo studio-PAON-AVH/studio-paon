@@ -12,8 +12,8 @@
 	<xsl:param name="vDialog"/>
 	<xsl:param name="vAgent"/>
 
-	<xsl:variable name="voice1">￼Manon22k_NV￼</xsl:variable>
-	<xsl:variable name="voice2">￼Antoine22k_NV￼</xsl:variable>
+	<xsl:variable name="voice1">￼Manon22k_HQ￼</xsl:variable>
+	<xsl:variable name="voice2">￼Antoine22k_HQ￼</xsl:variable>
 
 
 	<xsl:template match="xhtml:h1|xhtml:h2|xhtml:h3|xhtml:h4|xhtml:h5|xhtml:h6">
