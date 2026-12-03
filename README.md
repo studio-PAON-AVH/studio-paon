@@ -64,6 +64,10 @@ http.port: 9811
 # ci-aprés entre crochet et double-quote, 
 # à la place de C:/path/to/es-repo :
 path.repo: ["C:/path/to/es-repo"]
+
+# Pour es version 8.17+, en mode développement,
+# il faut désactiver le SSL
+  
 ```
 
 Il est recommandé d'ajouter le chemin du dossier `bin` d'ElasticSearch dans la
