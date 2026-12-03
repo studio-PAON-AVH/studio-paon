@@ -332,8 +332,19 @@
 	<!-- Éléments supprimés de la structure -->
 	<xsl:template match="dtb:imggroup" mode="level"/>
 
-	<!-- Ignoré si pas de level précédent (pris en mode flow). Déclenchement d'un mode flow sinon (sera en erreur mais contenu gardé pour restructuration -->
-	<xsl:template match="dtb:*[not(contains($notFlow, local-name()))]|dtb:bridgehead" mode="level">
+	<!-- cas d'un pagenum entre 2 niveaux en mode level,  on le skip
+	  (a voir si jamais on veut quand même récupérer ce numéro de page, commenter ce template
+	  pour que le pagenum soit mis en commentaire dans le résultat)
+	-->
+	<xsl:template match="dtb:pagenum" mode="level">
+		<xsl:apply-templates select="following-sibling::*[1]" mode="level"/>
+	</xsl:template>
+
+	<!-- Ignoré si pas de level précédent (pris en mode flow). Déclenchement d'un mode flow sinon (sera en erreur mais contenu gardé pour restructuration
+		NP : obligé d'ignoré pagenum dans le test sinon il est catch malgré le template au dessus
+	  (peut etre un probleme sur la pondération de l'évaluation des templates dans le moteur)
+	-->
+	<xsl:template match="dtb:*[not(contains($notFlow, local-name())) and not(self::dtb:pagenum)]|dtb:bridgehead" mode="level">
 		<xsl:choose>
 			<!-- Si le noeud précédent est un level. On relance un flow (pas dans le modèle car mauvaise pratique mais le contenu est conservé -->
 			<xsl:when test="preceding-sibling::*[1][containWord('level1 level2 level3 level4 level 5 level6',local-name())]">
