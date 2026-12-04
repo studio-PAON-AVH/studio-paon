@@ -18,6 +18,72 @@
 
 	<xsl:variable name="notFlow" select="'level1 level2 level3 level4 level5 level6 h1 h2 h3 h4 h5 h6 note bridgehead'"/>
 
+	<xsl:variable name="externalblock" select="' '" />
+	<xsl:variable name="externalinline" select="' '" />
+	<xsl:variable name="externalFlow" select="' '" />
+	<xsl:variable name="externalNamespaces" select="' '" />
+
+
+	<!-- ########### Entité du dtbook 2005-3 ############ -->
+
+	<xsl:variable name="dtbookblocknoimggroup" select="' author prodnote sidebar note annotation '"/>
+	<xsl:variable name="inlineinblock" select="' a cite samp kbd pagenum '" />
+	<!-- inlines that may alternatively be in block elements. -->
+	<xsl:variable name="block" select="concat($dtbookblocknoimggroup,  $externalFlow, ' p list dl div blockquote img imggroup poem linegroup byline dateline epigraph table address line ')" />
+	<!-- block elements from [HTML401STRICT] dtd augmented by dtbook-unique
+			 elements (note: list container difers from html ol and ul.) -->
+	<xsl:variable name="blocknoimggroup" select="concat($dtbookblocknoimggroup, ' p list dl div blockquote poem linegroup byline dateline epigraph table address line ')" />
+	<!-- block elements from [HTML401STRICT] dtd augmented by dtbook-unique
+			elements. -->
+	<xsl:variable name="docblockorinline" select="concat($inlineinblock, $block, ' doctitle docauthor covertitle bridgehead ')" />
+	<!-- common non-head elements for use with level or levelN -->
+
+	<!--============================= Text Markup =============================-->
+
+	<!-- inline text elements -->
+	<xsl:variable name="phrase" select="' em strong dfn code samp kbd cite abbr acronym '" />
+
+	<!-- special inline text elements -->
+	<xsl:variable name="special" select="' a img imggroup br q sub sup span bdo '" />
+
+	<!-- specialnoa inline text elements for anchor <a> -->
+	<xsl:variable name="specialnoa" select="' img imggroup br q sub sup span bdo '" />
+
+
+	<!--=========================== Inline Entities ===========================-->
+
+	<!-- dtbook added inline text elements -->
+	<xsl:variable name="dtbookinline" select="concat( $externalFlow, $externalinline, ' sent w pagenum prodnote annoref noteref ')" />
+
+	<!-- inline text elements -->
+	<xsl:variable name="inline" select="concat($phrase, $special, $dtbookinline, ' #PCDATA ')" />
+
+	<!-- inlinenoa excludes nested <a> -->
+	<xsl:variable name="inlinenoa" select="concat($phrase, $specialnoa, $dtbookinline, ' #PCDATA ')" />
+
+	<!-- inlines excludes direct nesting of sentences <sent> -->
+	<xsl:variable name="inlines" select="concat( $externalFlow, $externalinline, $phrase, $special, ' #PCDATA pagenum w prodnote annoref noteref ')" />
+
+	<!-- inlinew for word <w> excludes any of the %dtbookinline; -->
+	<xsl:variable name="inlinew" select="concat( $externalFlow, $externalinline, $phrase, $special, ' #PCDATA ')" />
+
+	<!-- inlinenopagenum excludes direct <pagenum> in <table> <th> and <td>. -->
+	<xsl:variable name="inlinenopagenum" select="concat($externalinline, $phrase, $special, ' #PCDATA sent w annoref noteref ')" />
+
+	<!-- inlinenoprodnote excludes direct <prodnote>, as they shouldn't nest -->
+	<xsl:variable name="inlinenoprodnote" select="concat($externalinline, $phrase, $special, ' #PCDATA sent w pagenum annoref noteref ')" />
+
+	<!--=================== Flow (Block or Inline) Entities ===================-->
+
+	<!-- flow elements add inlinenoprodnote to block -->
+	<xsl:variable name="flow" select="concat( $externalFlow, $inlinenoprodnote, $blocknoimggroup)" />
+
+	<!-- flownopagenum ideally excludes pagenum though can get in
+			indirectly through elements of %blocknoimggroup; -->
+	<xsl:variable name="flownopagenum" select="concat( $externalFlow, $inlinenopagenum, $blocknoimggroup)" />
+
+	<!-- ########### FIN Entité du dtbook 2005-3 ############ -->
+
 	<!-- NP 2026/12/02 : notFlow n'est pas assez précis (si j'ai bien compris l'usage dans la xsl) :
 		 - les éléments tels que les h1..h6 et les notes doivent être ignorés dans le traitement en mode flow
 		 - Les levels et les bridgehead sont censé créer des blocks spéciaux suivis de block de contenus
@@ -419,9 +485,13 @@
 	<!-- Flux texte : list ordonnée -->
 	<xsl:template match="dtb:list[@type='ol']" mode="para">
 		<sc:orderedList>
+			<!-- <!ELEMENT li (%flow; | lic)* > -->
 			<xsl:for-each select="dtb:li">
 				<sc:listItem>
-					<xsl:apply-templates select="*[1]" mode="para"/>
+					<xsl:if test="node()[(self::text()) or containWord($inlinenoprodnote, local-name())]"> <!--and not(normalize-space(.) = '' or normalize-space(.) = ' ') -->
+						<sc:para xml:space="preserve"><xsl:apply-templates select="node()[self::text() or containWord($inlinenoprodnote, local-name())]" mode="txt" /></sc:para>
+					</xsl:if>
+					<xsl:apply-templates select="*[containWord($blocknoimggroup, local-name())][1]" mode="para"/>
 				</sc:listItem>
 			</xsl:for-each>
 		</sc:orderedList>
@@ -433,11 +503,19 @@
 		<sc:itemizedList>
 			<xsl:for-each select="dtb:li">
 				<sc:listItem>
-					<xsl:apply-templates select="*[1]" mode="para"/>
+					<xsl:if test="node()[(self::text()) or containWord($inlinenoprodnote, local-name()) or self::dtb:lic]">
+						<sc:para xml:space="preserve"><xsl:apply-templates select="node()[self::text() or containWord($inlinenoprodnote, local-name()) or self::dtb:lic]" mode="txt" /></sc:para>
+					</xsl:if>
+					<xsl:apply-templates select="*[containWord($blocknoimggroup, local-name())][1]" mode="para"/>
 				</sc:listItem>
 			</xsl:for-each>
 		</sc:itemizedList>
 		<xsl:apply-templates select="following-sibling::*[1]" mode="para"/>
+	</xsl:template>
+
+	<!-- élément lic (composant d'un item dans la liste) : pour le moment déballée (pas de correspondance dans le modèle) -->
+	<xsl:template match="dtb:lic" mode="txt" >
+		<xsl:apply-templates mode="txt"/>
 	</xsl:template>
 
 	<!-- Balise cite -->
@@ -618,11 +696,13 @@
 			<xsl:apply-templates mode="txt"/>
 		</sc:inlineStyle>
 	</xsl:template>
+
+
 	<!-- lettrine -->
 	<xsl:template match="dtb:span[@class='let']" mode="txt">
 		<xsl:apply-templates mode="txt"/>
 	</xsl:template>
-	<!-- smallcaps -->
+	<!-- smallcaps (texte a convertir en majuscule-->
 	<xsl:template match="dtb:span[@class='smallcaps']" mode="txt">
 		<sc:inlineStyle role="smallcaps">
 			<xsl:apply-templates mode="txt"/>
